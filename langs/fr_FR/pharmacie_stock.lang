@@ -1,0 +1,94 @@
+<?php
+/**
+ * \file       htdocs/custom/pharmacie_stock/langs/fr_FR/pharmacie_stock.lang
+ * \ingroup    pharmacie_stock
+ * \brief      Language file for module PharmacieStock
+ */
+
+// Module
+ModulePharmacieStockName = Pharmacie - Gestion des Stocks
+ModulePharmacieStockDesc = Gestion avancée des stocks de pharmacie pour la Côte d'Ivoire
+
+// Menu
+Pharmacie = Pharmacie
+Medicaments = Médicaments
+NouveauMedicament = Nouveau médicament
+ListeMedicaments = Liste des médicaments
+GestionLots = Gestion des Lots
+Localisation = Localisation
+Alertes = Alertes
+Rapports = Rapports
+
+// PharmaLot
+PharmaLot = Lot pharmaceutique
+PharmaLots = Lots pharmaceutiques
+NumLot = Numéro de lot
+DateFabrication = Date de fabrication
+DatePeremption = Date de péremption
+Quantite = Quantité
+Entrepot = Entrepôt
+Emplacement = Emplacement
+Statut = Statut
+Commentaire = Commentaire
+
+// Status
+Valid = Valide
+Expired = Périmé
+Consumed = Épuisé
+Destroyed = Détruit
+
+// Alerts
+AlerteExpiration = Alerte de péremption
+AlerteStockBas = Alerte de stock bas
+AlertePeremptionProche = Péremption proche
+
+// Locations
+PharmaLocation = Emplacement
+PharmaLocations = Emplacements
+Warehouse = Entrepôt
+Rack = Rayon
+Shelf = Étagère
+Drawer = Tiroir
+
+// Permissions
+Permission500001 = Lire les médicaments et lots
+Permission500002 = Créer/Modifier les médicaments et lots
+Permission500003 = Supprimer les médicaments et lots
+Permission500004 = Gérer les localisations
+Permission500005 = Gérer les lots et péremption
+
+// Errors
+ErrorFailToRenameDir = Erreur lors du renommage du répertoire %s en %s
+ErrorNoPermission = Vous n'avez pas les permissions nécessaires
+ErrorLotNotFound = Lot non trouvé
+ErrorProductRequired = Le produit est obligatoire
+ErrorDatePeremptionRequired = La date de péremption est obligatoire
+ErrorNumLotRequired = Le numéro de lot est obligatoire
+
+// Messages
+LotCreated = Lot créé avec succès
+LotModified = Lot modifié avec succès
+LotDeleted = Lot supprimé avec succès
+ConfirmDeleteLot = Êtes-vous sûr de vouloir supprimer ce lot ?
+LotValidated = Lot validé
+LotExpired = Lot marqué comme périmé
+LotDestroyed = Lot marqué comme détruit
+
+// Setup
+PharmacieStockSetup = Configuration du module Pharmacie
+AlertExpirationDays = Jours avant alerte de péremption
+AlertExpirationDaysDesc = Nombre de jours avant la date de péremption pour déclencher une alerte
+AlertStockMin = Seuil minimum de stock
+AlertStockMinDesc = Quantité minimale en stock pour déclencher une alerte
+UseLocation = Activer la gestion de la localisation
+UseLocationDesc = Permet de définir des emplacements précis (rayon, étagère, tiroir)
+
+// Reports
+RapportStock = Rapport de stock
+RapportPeremption = Rapport de péremption
+RapportMouvements = Rapport des mouvements
+
+// Help
+HelpPharmaLot = Gestion des lots de médicaments avec suivi des dates de péremption
+HelpPharmaLocation = Définition des emplacements de stockage multi-niveaux
+HelpAlertes = Visualisation et gestion des alertes de stock et de péremption
