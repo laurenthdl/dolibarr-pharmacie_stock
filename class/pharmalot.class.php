@@ -383,6 +383,9 @@ class PharmaLot extends CommonObject
 				elseif ($key == 'date_peremption') {
 					$sqlwhere[] = $key.' <= \''.$this->db->idate($value).'\'';
 				}
+				elseif (is_array($value) && isset($value['operator']) && isset($value['value'])) {
+					$sqlwhere[] = $key.' '.$value['operator'].' '.((float) $value['value']);
+				}
 				else {
 					$sqlwhere[] = $key.' LIKE \'%'.$this->db->escape($value).'%\'';
 				}
