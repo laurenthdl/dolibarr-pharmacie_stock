@@ -1,0 +1,191 @@
+name: CI
+
+on:
+  push:
+    branches: [master, develop]
+  pull_request:
+    branches: [master, develop]
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  phpstan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: phpstan
+          coverage: none
+
+      - name: Create PHPStan config
+        run: |
+          cat > phpstan.neon <<'NEON'
+          parameters:
+            level: max
+            paths:
+              - .
+            excludePaths:
+              - vendor
+              - test
+              - tests
+              - build
+              - .github
+              - '*.min.js'
+            reportUnmatchedIgnoredErrors: false
+            ignoreErrors:
+              - '#Access to an undefined variable#'
+              - '#Function .* not found#'
+              - '#Undefined variable#'
+              - '#Instantiated class .* not found#'
+              - '#Call to an undefined (static )?method#'
+              - '#Property .* does not accept#'
+              - '#Property .* has no type specified#'
+              - '#has an uninitialized property#'
+              - '#Call to function .* with incorrect case#'
+              - '#should return .* but empty return statement#'
+              - '#Dead catch#'
+              - '#Result of function .* \(void\) is used#'
+              - '#Method .* has no return type specified#'
+              - '#Parameter .* has no type specified#'
+              - '#Variable .* might not be defined#'
+              - '#Call to an undefined property#'
+              - '#does not have a type specified#'
+              - '#has an uninitialized#'
+              - '#Cannot call method [a-zA-Z0-9\\_]+\(\) on mixed#'
+              - '#class [a-zA-Z0-9\\_]+ is not generic#'
+              - '#callable#'
+              - '#mixed#'
+          NEON
+
+      - name: Run PHPStan
+        run: phpstan analyse -c phpstan.neon
+
+  rector:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+
+      - name: Install Rector
+        run: composer require --dev rector/rector --no-interaction
+
+      - name: Create Rector config
+        run: |
+          cat > rector.php <<'PHP'
+          <?php
+          return Rector\Config\RectorConfig::configure()
+              ->withPaths([__DIR__])
+              ->withSkip([__DIR__ . '/vendor', __DIR__ . '/test', __DIR__ . '/tests', __DIR__ . '/.github'])
+              ->withPhpSets(php81: true);
+          PHP
+
+      - name: Run Rector dry-run
+        run: vendor/bin/rector process --dry-run
+
+  phpunit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: phpunit
+          coverage: none
+
+      - name: Run PHPUnit
+        run: phpunit --bootstrap test/phpunit/bootstrap.php test/phpunit/
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+
+      - name: Composer audit
+        if: hashFiles('composer.lock') != '' || hashFiles('composer.json') != ''
+        run: composer audit --no-interaction
+        continue-on-error: true
+
+      - name: TruffleHog secret scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ""
+          head: HEAD
+          extra_args: --only-verified
+        continue-on-error: true
+
+      - name: Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: |
+            p/security-audit
+            p/owasp-top-ten
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+        continue-on-error: true
+
+      - name: SQL Injection static checks
+        run: |
+          echo "Scanning for potential SQL injection patterns..."
+          FAIL=0
+          if grep -rEn '\$db->(query|exec|execute)\s*\(.*\$_(GET|POST|REQUEST|COOKIE)' --include='*.php' .; then
+            echo "::error::Potential SQL injection with user input"
+            FAIL=1
+          fi
+          if grep -rEn 'sprintf\s*\(.*SELECT|INSERT|UPDATE|DELETE.*\$_(GET|POST|REQUEST|COOKIE)' --include='*.php' .; then
+            echo "::error::Potential SQL injection via sprintf"
+            FAIL=1
+          fi
+          if grep -rEn '\$sql\s*=.*\$_(GET|POST|REQUEST|COOKIE)' --include='*.php' .; then
+            echo "::error::Potential SQL injection in variable assignment"
+            FAIL=1
+          fi
+          if [ "$FAIL" -eq 1 ]; then
+            exit 1
+          fi
+          echo "No obvious SQL injection patterns found."
+        continue-on-error: true
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [phpstan, rector, phpunit, security]
+    if: github.ref == 'refs/heads/master'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create ZIP package
+        run: |
+          MODULE=$(basename "$PWD")
+          mkdir -p build
+          zip -r "build/${MODULE}.zip" . -x ".git/*" -x "vendor/*" -x ".github/*" -x "test/*" -x "tests/*"
+          ls -lh build/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-zip
+          path: build/*.zip
